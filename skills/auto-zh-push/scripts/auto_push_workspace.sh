@@ -9,7 +9,7 @@ GITHUB_ORG="deosiree-openclaw"
 
 # JiHuLab (dual-push target)
 JIHULAB_BASE="https://jihulab.com"
-JIHULAB_NAMESPACE_PATH="deosiree-openclaw"
+JIHULAB_ROOT_PATH="deosiree-openclaw/workspace"
 
 extract_token_by_name() {
   local key="$1"
@@ -75,6 +75,23 @@ repo_name_for_path() {
   esac
 }
 
+jihulab_subgroup_for_repo() {
+  local repo="$1"
+  case "$repo" in
+    role-*) echo "roles" ;;
+    openclaw|proj-*) echo "projects" ;;
+    ws-skills) echo "skills" ;;
+    ws-shared) echo "shared" ;;
+    ws-rules) echo "rules" ;;
+    ws-knowledge) echo "knowledge" ;;
+    ws-runtime) echo "runtime" ;;
+    ws-control) echo "control" ;;
+    arc-*) echo "archive" ;;
+    meta-*) echo "meta" ;;
+    *) echo "misc" ;;
+  esac
+}
+
 ensure_github_repo() {
   local repo="$1"
   local code
@@ -91,8 +108,9 @@ ensure_github_repo() {
 }
 
 resolve_jihulab_group_id() {
+  local group_path="$1"
   local enc
-  enc="$(urlencode "$JIHULAB_NAMESPACE_PATH")"
+  enc="$(urlencode "$group_path")"
   curl -s -H "PRIVATE-TOKEN: ${JIHULAB_TOKEN}" "${JIHULAB_BASE}/api/v4/groups/${enc}" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("id", ""))'
 }
 
@@ -100,7 +118,10 @@ ensure_jihulab_repo() {
   local repo="$1"
   [[ "$ENABLE_JIHULAB" == "1" ]] || return 0
 
-  local project_path="${JIHULAB_NAMESPACE_PATH}/${repo}"
+  local subgroup
+  subgroup="$(jihulab_subgroup_for_repo "$repo")"
+  local ns_path="${JIHULAB_ROOT_PATH}/${subgroup}"
+  local project_path="${ns_path}/${repo}"
   local project_enc
   project_enc="$(urlencode "$project_path")"
   local code
@@ -112,9 +133,9 @@ ensure_jihulab_repo() {
   fi
 
   local gid
-  gid="$(resolve_jihulab_group_id)"
+  gid="$(resolve_jihulab_group_id "$ns_path")"
   if [[ -z "$gid" ]]; then
-    echo "[ERROR] JiHuLab 组不存在或 PAT 无权限：${JIHULAB_NAMESPACE_PATH}"
+    echo "[ERROR] JiHuLab 组不存在或 PAT 无权限：${ns_path}"
     return 1
   fi
 
@@ -163,14 +184,17 @@ push_repo() {
   git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${GITHUB_AUTH}" push origin main >/dev/null 2>&1
 
   if [[ "$ENABLE_JIHULAB" == "1" ]]; then
-    local jh_remote="${JIHULAB_BASE}/${JIHULAB_NAMESPACE_PATH}/${repo}.git"
+    local subgroup
+    subgroup="$(jihulab_subgroup_for_repo "$repo")"
+    local jh_path="${JIHULAB_ROOT_PATH}/${subgroup}/${repo}"
+    local jh_remote="${JIHULAB_BASE}/${jh_path}.git"
     if git remote get-url jihulab >/dev/null 2>&1; then
       git remote set-url jihulab "$jh_remote"
     else
       git remote add jihulab "$jh_remote"
     fi
 
-    git push "https://oauth2:${JIHULAB_TOKEN}@jihulab.com/${JIHULAB_NAMESPACE_PATH}/${repo}.git" main >/dev/null 2>&1
+    git push "https://oauth2:${JIHULAB_TOKEN}@jihulab.com/${jh_path}.git" main >/dev/null 2>&1
   fi
 
   if [[ "$ENABLE_JIHULAB" == "1" ]]; then
