@@ -11,24 +11,22 @@ GITHUB_ORG="deosiree-openclaw"
 JIHULAB_BASE="https://jihulab.com"
 JIHULAB_NAMESPACE_PATH="deosiree-openclaw"
 
-extract_block() {
-  local label="$1"
-  python3 - "$label" <<'PY'
+extract_token_by_name() {
+  local key="$1"
+  python3 - "$key" <<'PY'
 import re, sys
-label=sys.argv[1]
+key=sys.argv[1].strip().lower()
 p='/home/huiyan/users/git_user/README.md'
 s=open(p,'r',encoding='utf-8').read()
-pat=rf'{re.escape(label)}\s*```\s*(.*?)\s*```'
+# 支持英文冒号: 与中文冒号：，忽略大小写
+pat=rf'{re.escape(key)}\s*[：:]\s*```\s*(.*?)\s*```'
 m=re.search(pat, s, re.S|re.I)
 print(m.group(1).strip() if m else '')
 PY
 }
 
-GITHUB_TOKEN="$(extract_block 'github PAT:')"
-JIHULAB_TOKEN="$(extract_block 'jihulab PAT:')"
-if [[ -z "$JIHULAB_TOKEN" ]]; then
-  JIHULAB_TOKEN="$(extract_block 'JiHuLab PAT:')"
-fi
+GITHUB_TOKEN="$(extract_token_by_name 'github PAT')"
+JIHULAB_TOKEN="$(extract_token_by_name 'jihulab PAT')"
 
 if [[ -z "$GITHUB_TOKEN" ]]; then
   echo "[ERROR] 未找到 GitHub PAT: $README_CRED"
@@ -39,6 +37,10 @@ GITHUB_AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
 ENABLE_JIHULAB=0
 if [[ -n "$JIHULAB_TOKEN" ]]; then
   ENABLE_JIHULAB=1
+  if ! curl -fsS -m 8 "${JIHULAB_BASE}" >/dev/null 2>&1; then
+    echo "[WARN] JiHuLab 当前网络不可达，临时降级为仅 GitHub 推送"
+    ENABLE_JIHULAB=0
+  fi
 else
   echo "[WARN] 未找到 JiHuLab PAT（README 增加 'jihulab PAT:' 后将自动开启双推）"
 fi
