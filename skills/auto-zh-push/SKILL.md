@@ -12,7 +12,7 @@ description: 自动检测 workspace 下项目与功能变更并执行 Git 提交
 3. 对每个仓库执行：
    - 非 git 目录：自动 `git init -b main` 并创建首提。
    - 有变更：自动生成中文 commit message 并 `git push`。
-4. 新仓库自动创建远程（组织默认：`deosiree-openclaw`）。
+4. 新仓库自动创建远程：默认 GitHub（`deosiree-openclaw`），若配置了 JiHuLab PAT 则双推 GitHub + JiHuLab。
 
 ## 约束
 
@@ -31,10 +31,17 @@ description: 自动检测 workspace 下项目与功能变更并执行 Git 提交
 bash /home/huiyan/workspace/automator/skills/auto-zh-push/scripts/auto_push_workspace.sh
 ```
 
+## 凭据要求
+
+在 `/home/huiyan/users/git_user/README.md` 中配置：
+
+- `github PAT:`（必填）
+- `jihulab PAT:`（可选；存在时自动开启双推）
+
 ## 定时自动推送（可选）
 
 每 15 分钟巡检一次：
 
 ```bash
-(crontab -l 2>/dev/null; echo '*/15 * * * * bash /home/huiyan/workspace/master/skills/auto-zh-push/scripts/auto_push_workspace.sh >> /home/huiyan/workspace/master/skills/auto-zh-push/auto-push.log 2>&1') | crontab -
+(crontab -l 2>/dev/null; echo '*/15 * * * * bash /home/huiyan/workspace/automator/skills/auto-zh-push/scripts/auto_push_workspace.sh >> /home/huiyan/workspace/automator/skills/auto-zh-push/auto-push.log 2>&1') | crontab -
 ```
