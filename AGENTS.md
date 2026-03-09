@@ -21,7 +21,14 @@
   - **强制前置**：在 Forge 部署前执行 `python3 skills/skill-factory/internal_tools/init_check.py`。
   - **封装逻辑**：使用 FastMCP 封装，生成常驻服务及健康检查脚本。
 
-## 3. 协作与熔断规范 🛡️
+## 3. 严格 Automator 模式（Git 自动化）🚚
+
+- **唯一执行者**：Git 自动提交/自动推送由 Automator 独占执行；Master 仅可发起调度，不直接 push。
+- **提交规范**：默认中文提交信息，格式：`自动同步：YYYY-MM-DD HH:MM 功能与需求更新`。
+- **触发条件**：检测到新项目目录、新需求实现、新功能文件变更时执行自动推送。
+- **技能入口**：`/home/huiyan/workspace/automator/skills/auto-zh-push/scripts/auto_push_workspace.sh`。
+
+## 4. 协作与熔断规范 🛡️
 
 - **资源熔断**：自检返回非零状态码时，必须停止部署，报告：“12核负荷过高，建议延后或优化。”
 - **状态同步**：每完成一个阶段，必须在 `/automator/MEMORY.md` 更新进度。
